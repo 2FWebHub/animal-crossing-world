@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {
   addInkOutline,
+  createCurvedBasicMaterial,
   createFloralShortsTexture,
   createPlushTexture,
   createToonMaterial,
@@ -60,7 +61,7 @@ function createRoundedSquareFrame(
 
 export class Player {
   public readonly group = new THREE.Group();
-  public readonly position = new THREE.Vector3(0, 0, 1.2);
+  public readonly position = new THREE.Vector3(0, 0, 4.4);
   public readonly radius = 0.48;
 
   private readonly bodyRig = new THREE.Group();
@@ -126,8 +127,8 @@ export class Player {
     const shortsMat = createToonMaterial({ color: 0xffffff, map: createFloralShortsTexture() });
     const hairMat = createToonMaterial({ color: 0x5c3723 });
     const blushMat = createToonMaterial({ color: 0xff98a8 });
-    const eyeMat = new THREE.MeshBasicMaterial({ color: INK_COLOR });
-    const catchlightMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const eyeMat = createCurvedBasicMaterial({ color: INK_COLOR });
+    const catchlightMat = createCurvedBasicMaterial({ color: 0xffffff });
 
     // 1. Torso: Loose pastel white T-shirt
     const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.4, 0.56, 14), teeMat);
@@ -375,6 +376,10 @@ export class Player {
     this.stickerSprite.visible = true;
   }
 
+  public getFacingAngle(): number {
+    return this.facingAngle;
+  }
+
   public triggerHop(): void {
     if (this.hopOffset <= 0.02) {
       this.hopVelocity = 4.9;
@@ -430,10 +435,10 @@ export class Player {
   }
 
   private spawnDustPuff(): void {
-    const mat = createToonMaterial({
-      color: 0xfff8e6,
+    const mat = createCurvedBasicMaterial({
+      color: 0xfff8eb,
       transparent: true,
-      opacity: 0.85,
+      opacity: 0.78,
     });
     const puff = new THREE.Mesh(this.dustGeo, mat);
     puff.position.set(
@@ -442,12 +447,11 @@ export class Player {
       this.position.z + (Math.random() - 0.5) * 0.28
     );
     puff.scale.setScalar(0.65);
-    addInkOutline(puff, 0.032);
     this.dustContainer.add(puff);
     this.dustPuffs.push({
       mesh: puff,
       age: 0,
-      maxAge: 0.44,
+      maxAge: 0.42,
       vy: 0.48 + Math.random() * 0.25,
     });
   }
@@ -465,7 +469,7 @@ export class Player {
       const progress = p.age / p.maxAge;
       p.mesh.position.y += p.vy * dt;
       p.mesh.scale.setScalar(0.65 + progress * 1.15);
-      (p.mesh.material as THREE.MeshToonMaterial).opacity = (1 - progress) * 0.8;
+      (p.mesh.material as THREE.MeshBasicMaterial).opacity = (1 - progress) * 0.72;
     }
   }
 
@@ -512,7 +516,7 @@ export class Player {
     colliders: WorldCollider[]
   ): void {
     const isMoving = Math.abs(moveX) > 0.01 || Math.abs(moveZ) > 0.01;
-    const speed = running ? 7.6 : 4.7;
+    const speed = running ? 10.2 : 5.8;
 
     if (isMoving) {
       const nextX = this.position.x + moveX * speed * dt;

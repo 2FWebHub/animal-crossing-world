@@ -89,7 +89,7 @@ export class EnvironmentSystem {
   private curHemiIntensity = PRESETS.day.hemiIntensity;
   private curNightGlow = PRESETS.day.nightGlow;
   private curStarOpacity = PRESETS.day.starOpacity;
-  private curFogDensity = 0.0068;
+  private curFogDensity = 0.0046;
 
   private readonly tmpColorA = new THREE.Color();
   private readonly tmpColorB = new THREE.Color();
@@ -157,8 +157,8 @@ export class EnvironmentSystem {
     this.sunLight.castShadow = true;
     this.sunLight.shadow.mapSize.set(2048, 2048);
     this.sunLight.shadow.camera.near = 2;
-    this.sunLight.shadow.camera.far = 110;
-    const shadowBound = 28;
+    this.sunLight.shadow.camera.far = 130;
+    const shadowBound = 36;
     this.sunLight.shadow.camera.left = -shadowBound;
     this.sunLight.shadow.camera.right = shadowBound;
     this.sunLight.shadow.camera.top = shadowBound;
@@ -166,6 +166,7 @@ export class EnvironmentSystem {
     this.sunLight.shadow.bias = -0.0005;
     this.sunLight.shadow.normalBias = 0.03;
     scene.add(this.sunLight);
+    scene.add(this.sunLight.target);
 
     this.hemiLight = new THREE.HemisphereLight(
       PRESETS.day.hemiSky,
@@ -174,9 +175,9 @@ export class EnvironmentSystem {
     );
     scene.add(this.hemiLight);
 
-    // Outlined storybook clouds
+    // Outlined storybook clouds (stay high in sky un-curved)
     this.cloudsGroup = new THREE.Group();
-    this.cloudMaterial = createToonMaterial({ color: PRESETS.day.cloudColor });
+    this.cloudMaterial = createToonMaterial({ color: PRESETS.day.cloudColor }, false);
     this.createClouds();
     scene.add(this.cloudsGroup);
   }
@@ -194,12 +195,12 @@ export class EnvironmentSystem {
         const scale = 1.45 + (j === Math.floor(puffCount / 2) ? 0.78 : Math.random() * 0.4);
         puff.position.set(rx, ry, rz);
         puff.scale.set(scale * 1.2, scale * 0.85, scale);
-        addInkOutline(puff, 0.06, 0x6f574b);
+        addInkOutline(puff, 0.06, 0x6f574b, false);
         cloud.add(puff);
       }
-      const x = -55 + i * 11.5 + (Math.random() - 0.5) * 6;
-      const y = 20 + Math.random() * 8;
-      const z = -42 + (Math.random() - 0.5) * 44;
+      const x = -85 + i * 18 + (Math.random() - 0.5) * 8;
+      const y = 24 + Math.random() * 8;
+      const z = -65 + (Math.random() - 0.5) * 70;
       cloud.position.set(x, y, z);
       this.cloudsGroup.add(cloud);
       this.cloudItems.push({
@@ -231,7 +232,7 @@ export class EnvironmentSystem {
     return this.curNightGlow;
   }
 
-  public update(dt: number, elapsed: number): void {
+  public update(dt: number, elapsed: number, focusPos: THREE.Vector3): void {
     const preset = PRESETS[this.currentTime];
     const smooth = 1 - Math.exp(-3.2 * dt);
 
@@ -240,7 +241,7 @@ export class EnvironmentSystem {
     const targetFog = this.tmpColorC.copy(preset.fogColor);
 
     let sunMultiplier = 1.0;
-    let targetFogDensity = 0.0068;
+    let targetFogDensity = 0.0046;
     let starMultiplier = 1.0;
 
     if (this.currentWeather === 'rain') {
@@ -302,7 +303,13 @@ export class EnvironmentSystem {
 
     this.sunLight.color.copy(this.curSunColor);
     this.sunLight.intensity = this.curSunIntensity;
-    this.sunLight.position.copy(this.curSunPos);
+    this.sunLight.position.set(
+      focusPos.x + this.curSunPos.x,
+      this.curSunPos.y,
+      focusPos.z + this.curSunPos.z
+    );
+    this.sunLight.target.position.set(focusPos.x, 0, focusPos.z);
+    this.sunLight.target.updateMatrixWorld();
 
     this.hemiLight.color.copy(this.curHemiSky);
     this.hemiLight.groundColor.copy(this.curHemiGround);
@@ -314,8 +321,8 @@ export class EnvironmentSystem {
     for (const item of this.cloudItems) {
       item.mesh.position.x += item.speed * dt;
       item.mesh.position.y = item.baseY + Math.sin(elapsed * 0.5 + item.phase) * 0.35;
-      if (item.mesh.position.x > 65) {
-        item.mesh.position.x = -65;
+      if (item.mesh.position.x > 95) {
+        item.mesh.position.x = -95;
       }
     }
   }

@@ -5,7 +5,7 @@ export class SceneManager {
   public readonly camera: THREE.PerspectiveCamera;
   public readonly renderer: THREE.WebGLRenderer;
 
-  private readonly cameraOffset = new THREE.Vector3(0, 14.5, 16.5);
+  private readonly cameraOffset = new THREE.Vector3(0, 15.8, 18.2);
   private readonly lookAtTarget = new THREE.Vector3(0, 0.8, 0);
   private readonly desiredCameraPos = new THREE.Vector3();
   private readonly desiredLookAt = new THREE.Vector3();
@@ -18,7 +18,7 @@ export class SceneManager {
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
 
-    this.camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 260);
+    this.camera = new THREE.PerspectiveCamera(44, width / height, 0.1, 340);
     this.camera.position.copy(this.cameraOffset);
     this.camera.lookAt(this.lookAtTarget);
 

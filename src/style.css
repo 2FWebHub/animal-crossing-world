@@ -77,6 +77,20 @@ canvas {
   backdrop-filter: blur(6px);
 }
 
+.ac-left-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.ac-district-pill {
+  padding: 5px 14px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ac-ink);
+}
+
 .ac-brand {
   padding: 10px 15px;
   display: flex;
@@ -266,6 +280,25 @@ canvas {
   align-items: flex-end;
   gap: 12px;
   flex-wrap: wrap;
+}
+
+.ac-bottom-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.ac-minimap-card {
+  padding: 5px;
+  border-radius: 18px;
+  line-height: 0;
+}
+
+.ac-minimap {
+  display: block;
+  border-radius: 12px;
+  border: 1.5px solid rgba(71, 42, 28, 0.25);
 }
 
 .ac-help {

@@ -32,3 +32,11 @@ export interface InteractionPrompt {
   keyHint: string;
   emoji: string;
 }
+
+export interface MapLandmark {
+  x: number;
+  z: number;
+  label: string;
+  emoji: string;
+  color: string;
+}

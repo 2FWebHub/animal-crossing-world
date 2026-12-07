@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createCurvedBasicMaterial } from '../core/IllustrationStyle';
 import { WeatherType } from '../types';
 import { IslandTerrain } from '../world/IslandTerrain';
 
@@ -164,7 +165,7 @@ export class WeatherSystem {
     const rz = center.z + (Math.random() - 0.5) * 24;
     const ry = terrain.isWalkable(rx, rz) ? terrain.getSurfaceY(rx, rz) + 0.04 : -0.62;
 
-    const mat = new THREE.MeshBasicMaterial({
+    const mat = createCurvedBasicMaterial({
       color: 0xdff4ff,
       transparent: true,
       opacity: 0.55,
@@ -284,7 +285,7 @@ export class WeatherSystem {
       this.snowGeo.attributes.position.needsUpdate = true;
     }
 
-    // Update Clear-Day Motes
+    // Update Clear-Day Motes (centered around player across 5x map)
     this.motePoints.visible = this.moteMat.opacity > 0.01;
     if (this.motePoints.visible) {
       for (let i = 0; i < this.moteCount; i++) {
@@ -292,9 +293,9 @@ export class WeatherSystem {
         const ox = this.moteOffsets[idx];
         const oy = this.moteOffsets[idx + 1];
         const oz = this.moteOffsets[idx + 2];
-        this.motePositions[idx] = ox + Math.sin(elapsed * 0.4 + i) * 0.9;
+        this.motePositions[idx] = centerPos.x + ox + Math.sin(elapsed * 0.4 + i) * 0.9;
         this.motePositions[idx + 1] = oy + Math.sin(elapsed * 0.7 + i * 1.3) * 0.35;
-        this.motePositions[idx + 2] = oz + Math.cos(elapsed * 0.35 + i) * 0.9;
+        this.motePositions[idx + 2] = centerPos.z + oz + Math.cos(elapsed * 0.35 + i) * 0.9;
       }
       this.moteGeo.attributes.position.needsUpdate = true;
     }

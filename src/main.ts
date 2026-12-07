@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import './style.css';
 import { EnvironmentSystem } from './core/EnvironmentSystem';
 import { SceneManager } from './core/SceneManager';
+import { updateWorldCurveOrigin } from './core/WorldCurve';
 import { Player } from './entities/Player';
 import { InputManager } from './input/InputManager';
 import { FruitInventory, TimeOfDay, WeatherType } from './types';
@@ -31,13 +32,13 @@ let emoteIndex = 0;
 const TIME_LABELS: Record<TimeOfDay, string> = {
   day: '☀️ 已切換至白天',
   sunset: '🌅 已切換至黃昏',
-  night: '🌙 已切換至夜晚（路燈與小屋已點燈）',
+  night: '🌙 已切換至夜晚（全鎮路燈、建築與海濱燈塔已點燈）',
 };
 
 const WEATHER_LABELS: Record<WeatherType, string> = {
   clear: '🌤️ 天氣放晴了',
   rain: '🌧️ 開始下雨了（豬寶自動撐起小傘）',
-  snow: '❄️ 下起雪來了，小島漸漸染上冬日雪景',
+  snow: '❄️ 下起雪來了，小鎮漸漸染上冬日雪景',
 };
 
 const setTime = (time: TimeOfDay) => {
@@ -108,7 +109,7 @@ const input = new InputManager({
   onWeatherShortcut: setWeather,
 });
 
-// Warm greeting sticker when entering the island!
+// Warm greeting sticker when entering the town!
 window.setTimeout(() => {
   player.showSticker('01.png', 2.8);
 }, 500);
@@ -135,10 +136,21 @@ function animate(): void {
     world.colliders
   );
 
-  environment.update(dt, elapsed);
+  // Center spherical planet curvature cleanly on Zhubao!
+  updateWorldCurveOrigin(player.position.x, player.position.z);
+
+  environment.update(dt, elapsed, player.position);
   weatherSystem.update(dt, elapsed, player.position, world.terrain);
   world.update(dt, elapsed, environment.getNightGlow(), weatherSystem.getSnowFactor());
   sceneManager.updateCamera(player.position, dt);
+
+  hud.updateMiniMap(
+    player.position.x,
+    player.position.z,
+    player.getFacingAngle(),
+    world.terrain,
+    world.landmarks
+  );
 
   const nearest = world.getNearestInteraction(player.position);
   hud.setInteractionPrompt(nearest ? nearest.prompt : null);

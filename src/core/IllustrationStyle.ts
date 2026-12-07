@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { applyWorldCurve, worldCurveUniforms } from './WorldCurve';
 
 /**
  * Exact warm chocolate-brown ink color sampled from Zhubao's LINE stickers.
@@ -8,8 +9,7 @@ export const INK_COLOR = 0x472a1c;
 let cachedGradientMap: THREE.DataTexture | null = null;
 
 /**
- * Soft 4-step pastel toon ramp: keeps shadows bright, cozy, and storybook-like
- * rather than harsh dark anime cel shading.
+ * Soft 4-step pastel toon ramp: keeps shadows bright, cozy, and storybook-like.
  */
 export function getToonGradientMap(): THREE.DataTexture {
   if (cachedGradientMap) return cachedGradientMap;
@@ -30,18 +30,30 @@ export function getToonGradientMap(): THREE.DataTexture {
 }
 
 export function createToonMaterial(
-  params: THREE.MeshToonMaterialParameters
+  params: THREE.MeshToonMaterialParameters,
+  curved = true
 ): THREE.MeshToonMaterial {
-  return new THREE.MeshToonMaterial({
+  const mat = new THREE.MeshToonMaterial({
     gradientMap: getToonGradientMap(),
     ...params,
   });
+  return curved ? applyWorldCurve(mat) : mat;
+}
+
+export function createCurvedBasicMaterial(
+  params: THREE.MeshBasicMaterialParameters
+): THREE.MeshBasicMaterial {
+  return applyWorldCurve(new THREE.MeshBasicMaterial(params));
 }
 
 const outlineMatCache = new Map<string, THREE.ShaderMaterial>();
 
-function getOutlineMaterial(thickness: number, colorHex: number): THREE.ShaderMaterial {
-  const key = `${thickness.toFixed(4)}_${colorHex}`;
+function getOutlineMaterial(
+  thickness: number,
+  colorHex: number,
+  curved: boolean
+): THREE.ShaderMaterial {
+  const key = `${thickness.toFixed(4)}_${colorHex}_${curved ? 'c' : 'f'}`;
   const existing = outlineMatCache.get(key);
   if (existing) return existing;
 
@@ -50,15 +62,21 @@ function getOutlineMaterial(thickness: number, colorHex: number): THREE.ShaderMa
     uniforms: {
       uThickness: { value: thickness },
       uColor: { value: new THREE.Color(colorHex) },
+      uCurveOrigin: worldCurveUniforms.uCurveOrigin,
+      uCurveStrength: curved ? worldCurveUniforms.uCurveStrength : { value: 0 },
     },
     vertexShader: `
       uniform float uThickness;
+      uniform vec3 uCurveOrigin;
+      uniform float uCurveStrength;
       void main() {
-        // Hybrid normal extrusion + tiny radial expansion keeps sharp box corners sealed
         vec3 dir = length(position) > 0.0001 ? normalize(position) : normal;
         vec3 offsetDir = normalize(mix(normal, dir, 0.28));
         vec3 displaced = position + offsetDir * uThickness;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(displaced, 1.0);
+        vec4 worldPos = modelMatrix * vec4(displaced, 1.0);
+        vec2 curveDelta = worldPos.xz - uCurveOrigin.xz;
+        worldPos.y -= dot(curveDelta, curveDelta) * uCurveStrength;
+        gl_Position = projectionMatrix * viewMatrix * worldPos;
       }
     `,
     fragmentShader: `
@@ -79,9 +97,10 @@ function getOutlineMaterial(thickness: number, colorHex: number): THREE.ShaderMa
 export function addInkOutline(
   mesh: THREE.Mesh,
   thickness = 0.042,
-  colorHex = INK_COLOR
+  colorHex = INK_COLOR,
+  curved = true
 ): THREE.Mesh {
-  const outline = new THREE.Mesh(mesh.geometry, getOutlineMaterial(thickness, colorHex));
+  const outline = new THREE.Mesh(mesh.geometry, getOutlineMaterial(thickness, colorHex, curved));
   outline.castShadow = false;
   outline.receiveShadow = false;
   outline.renderOrder = -1;
@@ -90,7 +109,7 @@ export function addInkOutline(
 }
 
 /**
- * Soft fuzzy plush / pastel crayon canvas texture (used on Zhubao's peach hoodie & scarf).
+ * Soft fuzzy plush / pastel crayon canvas texture (used on Zhubao's peach hoodie & foliage).
  */
 export function createPlushTexture(
   baseHex = '#ffd4c2',
@@ -126,7 +145,7 @@ export function createPlushTexture(
 }
 
 /**
- * Zhubao's iconic white pajama shorts with tiny blue & yellow flowers (from 05.png!).
+ * Zhubao's iconic white pajama shorts with tiny blue & yellow flowers.
  */
 export function createFloralShortsTexture(): THREE.CanvasTexture {
   const size = 256;
@@ -185,11 +204,9 @@ export function createPaintedGrassTexture(): THREE.CanvasTexture {
   canvas.height = size;
   const ctx = canvas.getContext('2d')!;
 
-  // Soft storybook spring sage/meadow green
   ctx.fillStyle = '#97d875';
   ctx.fillRect(0, 0, size, size);
 
-  // Gentle hand-painted checkerboard watercolor tiles
   const tiles = 8;
   const step = size / tiles;
   for (let r = 0; r < tiles; r++) {
@@ -200,7 +217,6 @@ export function createPaintedGrassTexture(): THREE.CanvasTexture {
     }
   }
 
-  // Soft crayon / watercolor blotches for warm paper texture
   for (let i = 0; i < 650; i++) {
     const x = Math.random() * size;
     const y = Math.random() * size;
@@ -211,7 +227,6 @@ export function createPaintedGrassTexture(): THREE.CanvasTexture {
     ctx.fill();
   }
 
-  // Cute hand-drawn little grass blades & tiny pastel dots
   ctx.strokeStyle = 'rgba(71, 120, 56, 0.35)';
   ctx.lineWidth = 2.2;
   ctx.lineCap = 'round';
@@ -229,7 +244,6 @@ export function createPaintedGrassTexture(): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(0.17, 0.17);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
@@ -257,7 +271,6 @@ export function createPaintedSandTexture(): THREE.CanvasTexture {
     ctx.fill();
   }
 
-  // Tiny hand-drawn dots
   ctx.fillStyle = 'rgba(130, 92, 62, 0.25)';
   for (let i = 0; i < 90; i++) {
     ctx.beginPath();
@@ -268,22 +281,24 @@ export function createPaintedSandTexture(): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(0.16, 0.16);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
 /**
- * Storybook scalloped peach-coral cottage roof shingle texture.
+ * Storybook scalloped shingle roof texture parameterized by color.
  */
-export function createScallopRoofTexture(): THREE.CanvasTexture {
+export function createScallopRoofTexture(
+  lightHex = '#f4908e',
+  darkHex = '#ea7977'
+): THREE.CanvasTexture {
   const size = 256;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d')!;
 
-  ctx.fillStyle = '#f28482';
+  ctx.fillStyle = darkHex;
   ctx.fillRect(0, 0, size, size);
 
   const rows = 8;
@@ -296,7 +311,7 @@ export function createScallopRoofTexture(): THREE.CanvasTexture {
     for (let c = -1; c <= cols; c++) {
       const cx = c * colW + offset;
       const cy = r * rowH;
-      ctx.fillStyle = (r + c) % 2 === 0 ? '#f4908e' : '#ea7977';
+      ctx.fillStyle = (r + c) % 2 === 0 ? lightHex : darkHex;
       ctx.beginPath();
       ctx.arc(cx, cy, colW * 0.52, 0, Math.PI);
       ctx.fill();
@@ -313,6 +328,41 @@ export function createScallopRoofTexture(): THREE.CanvasTexture {
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(0.35, 0.35);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * Cute storybook striped awning texture (for general store & bakery cafe!).
+ */
+export function createStripedAwningTexture(
+  stripeA = '#7cc4e8',
+  stripeB = '#fffaf2'
+): THREE.CanvasTexture {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  const stripes = 8;
+  const w = size / stripes;
+  for (let i = 0; i < stripes; i++) {
+    ctx.fillStyle = i % 2 === 0 ? stripeA : stripeB;
+    ctx.fillRect(i * w, 0, w, size);
+  }
+  ctx.strokeStyle = 'rgba(71, 42, 28, 0.32)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i <= stripes; i++) {
+    ctx.beginPath();
+    ctx.moveTo(i * w, 0);
+    ctx.lineTo(i * w, size);
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }

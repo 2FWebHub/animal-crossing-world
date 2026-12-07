@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {
   addInkOutline,
+  createCurvedBasicMaterial,
   createPlushTexture,
   createScallopRoofTexture,
   createToonMaterial,
@@ -41,7 +42,7 @@ export function createFruitMesh(kind: FruitKind): THREE.Group {
   // Cute white hand-drawn shine dot
   const shine = new THREE.Mesh(
     new THREE.SphereGeometry(0.055, 6, 6),
-    new THREE.MeshBasicMaterial({ color: 0xfffdf8 })
+    createCurvedBasicMaterial({ color: 0xfffdf8 })
   );
   shine.position.set(-0.09, 0.09, 0.21);
   group.add(shine);

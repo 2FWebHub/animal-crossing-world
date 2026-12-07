@@ -1,0 +1,337 @@
+:root {
+  --ac-cream: rgba(255, 250, 242, 0.94);
+  --ac-ink: #472a1c;
+  --ac-ink-soft: #7d5846;
+  --ac-pink: #f68db1;
+  --ac-pink-soft: #ffd9e6;
+  --ac-peach: #ffd3c0;
+  --ac-shadow: 0 4px 0 rgba(71, 42, 28, 0.22), 0 8px 20px rgba(71, 42, 28, 0.14);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#app {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family:
+    'Nunito',
+    'PingFang TC',
+    'Noto Sans TC',
+    'Microsoft JhengHei',
+    system-ui,
+    -apple-system,
+    sans-serif;
+  user-select: none;
+  background: #a5dcf8;
+}
+
+/* Subtle warm storybook paper-grain overlay */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  opacity: 0.055;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+}
+
+canvas {
+  display: block;
+}
+
+.ac-hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 16px 18px;
+  z-index: 10;
+}
+
+.ac-top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ac-card {
+  pointer-events: auto;
+  background: var(--ac-cream);
+  border: 2.5px solid var(--ac-ink);
+  border-radius: 22px;
+  box-shadow: var(--ac-shadow);
+  color: var(--ac-ink);
+  backdrop-filter: blur(6px);
+}
+
+.ac-brand {
+  padding: 10px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ac-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ac-avatar-frame {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--ac-pink-soft);
+  border: 2.5px solid var(--ac-ink);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 2.5px #ffffff inset;
+}
+
+.ac-avatar {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+
+.ac-brand h1 {
+  font-size: 16.5px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  line-height: 1.2;
+}
+
+.ac-subtitle {
+  font-size: 11.5px;
+  color: var(--ac-ink-soft);
+  font-weight: 700;
+}
+
+.ac-basket {
+  display: flex;
+  gap: 7px;
+}
+
+.ac-fruit-pill {
+  background: #ffffff;
+  border: 2px solid var(--ac-pink);
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 13px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ac-controls-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+.ac-pill-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+}
+
+.ac-sticker-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+}
+
+.ac-sticker-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid var(--ac-pink);
+  background: #fffdfb;
+  padding: 2px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    transform 0.14s ease,
+    border-color 0.14s ease,
+    background 0.14s ease;
+}
+
+.ac-sticker-btn:hover {
+  transform: scale(1.16) rotate(-4deg);
+  border-color: var(--ac-ink);
+  background: var(--ac-pink-soft);
+}
+
+.ac-sticker-btn:active {
+  transform: scale(0.92);
+}
+
+.ac-sticker-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.ac-group-label {
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--ac-ink-soft);
+  padding: 0 4px 0 2px;
+}
+
+.ac-btn {
+  border: 2px solid transparent;
+  background: transparent;
+  color: var(--ac-ink);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 5px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    color 0.18s ease,
+    border-color 0.18s ease,
+    transform 0.12s ease;
+}
+
+.ac-btn:hover {
+  background: var(--ac-pink-soft);
+}
+
+.ac-btn:active {
+  transform: scale(0.95);
+}
+
+.ac-btn.active {
+  background: var(--ac-pink);
+  color: #ffffff;
+  border-color: var(--ac-ink);
+  box-shadow: 0 2px 0 rgba(71, 42, 28, 0.25);
+}
+
+.ac-toast {
+  position: fixed;
+  top: 158px;
+  left: 50%;
+  transform: translate(-50%, -12px);
+  max-width: calc(100vw - 32px);
+  text-align: center;
+  background: #fffdf8;
+  color: var(--ac-ink);
+  border: 2.5px solid var(--ac-ink);
+  font-size: 14px;
+  font-weight: 800;
+  padding: 7px 18px;
+  border-radius: 999px;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.22s ease,
+    transform 0.22s ease;
+  box-shadow: 0 4px 0 rgba(246, 141, 177, 0.85), 0 8px 18px rgba(71, 42, 28, 0.18);
+}
+
+.ac-toast.visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.ac-bottom-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ac-help {
+  padding: 7px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ac-ink-soft);
+}
+
+kbd {
+  display: inline-block;
+  background: #ffffff;
+  border: 1.8px solid var(--ac-ink);
+  border-bottom-width: 3px;
+  border-radius: 7px;
+  padding: 1px 6px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--ac-ink);
+}
+
+.ac-prompt {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: #fffdf8;
+  border: 3px solid var(--ac-ink);
+  border-radius: 999px;
+  padding: 9px 18px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--ac-ink);
+  box-shadow: 0 4px 0 var(--ac-pink), 0 8px 20px rgba(71, 42, 28, 0.22);
+  cursor: pointer;
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease;
+}
+
+.ac-prompt:hover {
+  transform: translateY(-2px);
+}
+
+.ac-prompt.hidden {
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+}
+
+.ac-prompt-emoji {
+  font-size: 20px;
+  line-height: 1;
+}
+
+@media (max-width: 680px) {
+  .ac-help {
+    display: none;
+  }
+  .ac-controls-stack {
+    align-items: flex-start;
+  }
+}

@@ -91,22 +91,28 @@ const handleInteract = () => {
   }
 };
 
+const triggerNextEmote = () => {
+  const preset = ZHUBAO_STICKERS[emoteIndex % ZHUBAO_STICKERS.length];
+  emoteIndex += 1;
+  triggerSticker(preset.file, preset.label);
+};
+
+const input = new InputManager({
+  onInteract: handleInteract,
+  onEmoteShortcut: triggerNextEmote,
+  onTimeShortcut: setTime,
+  onWeatherShortcut: setWeather,
+  onToggleHud: () => hud.toggleHudHidden(),
+});
+
 const hud = new HudManager({
   onSelectTime: setTime,
   onSelectWeather: setWeather,
   onSelectSticker: triggerSticker,
   onTriggerInteract: handleInteract,
-});
-
-const input = new InputManager({
-  onInteract: handleInteract,
-  onEmoteShortcut: () => {
-    const preset = ZHUBAO_STICKERS[emoteIndex % ZHUBAO_STICKERS.length];
-    emoteIndex += 1;
-    triggerSticker(preset.file, preset.label);
-  },
-  onTimeShortcut: setTime,
-  onWeatherShortcut: setWeather,
+  onTriggerEmote: triggerNextEmote,
+  onVirtualMove: (x, z) => input.setVirtualAxes(x, z),
+  onVirtualRunChange: (running) => input.setVirtualRunning(running),
 });
 
 // Warm greeting sticker when entering the town!

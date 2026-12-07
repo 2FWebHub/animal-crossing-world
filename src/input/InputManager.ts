@@ -5,11 +5,15 @@ export interface InputCallbacks {
   onEmoteShortcut?: () => void;
   onTimeShortcut?: (time: TimeOfDay) => void;
   onWeatherShortcut?: (weather: WeatherType) => void;
+  onToggleHud?: () => void;
 }
 
 export class InputManager {
   private readonly keys = new Set<string>();
   private callbacks: InputCallbacks;
+  private virtualX = 0;
+  private virtualZ = 0;
+  private virtualRunning = false;
 
   constructor(callbacks: InputCallbacks = {}) {
     this.callbacks = callbacks;
@@ -32,6 +36,8 @@ export class InputManager {
         this.callbacks.onInteract?.();
       } else if (code === 'KeyF') {
         this.callbacks.onEmoteShortcut?.();
+      } else if (code === 'KeyH') {
+        this.callbacks.onToggleHud?.();
       } else if (code === 'Digit1') {
         this.callbacks.onTimeShortcut?.('day');
       } else if (code === 'Digit2') {
@@ -54,11 +60,22 @@ export class InputManager {
 
   private handleBlur = (): void => {
     this.keys.clear();
+    this.virtualX = 0;
+    this.virtualZ = 0;
   };
 
+  public setVirtualAxes(x: number, z: number): void {
+    this.virtualX = x;
+    this.virtualZ = z;
+  }
+
+  public setVirtualRunning(running: boolean): void {
+    this.virtualRunning = running;
+  }
+
   public getMoveAxes(): { x: number; z: number } {
-    let x = 0;
-    let z = 0;
+    let x = this.virtualX;
+    let z = this.virtualZ;
     if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) x -= 1;
     if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) x += 1;
     if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) z -= 1;
@@ -73,7 +90,7 @@ export class InputManager {
   }
 
   public isRunning(): boolean {
-    return this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
+    return this.virtualRunning || this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
   }
 
   public dispose(): void {

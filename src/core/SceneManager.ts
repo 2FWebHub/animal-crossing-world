@@ -11,6 +11,8 @@ export class SceneManager {
   private readonly desiredLookAt = new THREE.Vector3();
   private zoomFactor = 1.0;
   private targetZoomFactor = 1.0;
+  private pinchStartDist: number | null = null;
+  private pinchStartZoom = 1.0;
 
   constructor(container: HTMLElement) {
     this.scene = new THREE.Scene();
@@ -37,6 +39,14 @@ export class SceneManager {
 
     window.addEventListener('resize', this.handleResize);
     this.renderer.domElement.addEventListener('wheel', this.handleWheel, { passive: true });
+    this.renderer.domElement.addEventListener('touchstart', this.handleTouchStart, {
+      passive: false,
+    });
+    this.renderer.domElement.addEventListener('touchmove', this.handleTouchMove, {
+      passive: false,
+    });
+    this.renderer.domElement.addEventListener('touchend', this.handleTouchEnd);
+    this.renderer.domElement.addEventListener('touchcancel', this.handleTouchEnd);
   }
 
   private handleResize = (): void => {
@@ -52,14 +62,48 @@ export class SceneManager {
     this.targetZoomFactor = THREE.MathUtils.clamp(this.targetZoomFactor + delta, 0.65, 1.45);
   };
 
+  private getPinchDistance(touches: TouchList): number {
+    const dx = touches[0].clientX - touches[1].clientX;
+    const dy = touches[0].clientY - touches[1].clientY;
+    return Math.hypot(dx, dy);
+  }
+
+  private handleTouchStart = (event: TouchEvent): void => {
+    if (event.touches.length === 2) {
+      event.preventDefault();
+      this.pinchStartDist = this.getPinchDistance(event.touches);
+      this.pinchStartZoom = this.targetZoomFactor;
+    }
+  };
+
+  private handleTouchMove = (event: TouchEvent): void => {
+    if (event.touches.length === 2 && this.pinchStartDist !== null && this.pinchStartDist > 0) {
+      event.preventDefault();
+      const dist = this.getPinchDistance(event.touches);
+      const scale = this.pinchStartDist / Math.max(dist, 1);
+      this.targetZoomFactor = THREE.MathUtils.clamp(this.pinchStartZoom * scale, 0.65, 1.5);
+    }
+  };
+
+  private handleTouchEnd = (event: TouchEvent): void => {
+    if (event.touches.length < 2) {
+      this.pinchStartDist = null;
+    }
+  };
+
   public updateCamera(targetPos: THREE.Vector3, dt: number): void {
     const smooth = 1 - Math.exp(-6.5 * dt);
     this.zoomFactor = THREE.MathUtils.lerp(this.zoomFactor, this.targetZoomFactor, smooth);
 
+    // Pull camera back gently on narrow portrait phones so the town stays spacious
+    const aspect = this.camera.aspect;
+    const portraitBoost = aspect < 0.85 ? THREE.MathUtils.clamp(0.88 / Math.max(aspect, 0.45), 1.0, 1.36) : 1.0;
+    const effectiveZoom = this.zoomFactor * portraitBoost;
+
     this.desiredCameraPos.set(
-      targetPos.x + this.cameraOffset.x * this.zoomFactor,
-      targetPos.y + this.cameraOffset.y * this.zoomFactor,
-      targetPos.z + this.cameraOffset.z * this.zoomFactor
+      targetPos.x + this.cameraOffset.x * effectiveZoom,
+      targetPos.y + this.cameraOffset.y * effectiveZoom,
+      targetPos.z + this.cameraOffset.z * effectiveZoom
     );
 
     this.desiredLookAt.set(targetPos.x, targetPos.y + 1.1, targetPos.z - 0.6);
@@ -76,6 +120,10 @@ export class SceneManager {
   public dispose(): void {
     window.removeEventListener('resize', this.handleResize);
     this.renderer.domElement.removeEventListener('wheel', this.handleWheel);
+    this.renderer.domElement.removeEventListener('touchstart', this.handleTouchStart);
+    this.renderer.domElement.removeEventListener('touchmove', this.handleTouchMove);
+    this.renderer.domElement.removeEventListener('touchend', this.handleTouchEnd);
+    this.renderer.domElement.removeEventListener('touchcancel', this.handleTouchEnd);
     this.renderer.dispose();
   }
 }
